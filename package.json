@@ -1,0 +1,9 @@
+{
+  "name": "ai-workbench-pwa",
+  "version": "1.0.0",
+  "description": "AI智能文案工作台 — 移动端PWA",
+  "scripts": {
+    "dev": "vercel dev",
+    "deploy": "vercel --prod"
+  }
+}

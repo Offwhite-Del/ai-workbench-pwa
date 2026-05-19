@@ -1,0 +1,9 @@
+{
+  "buildCommand": null,
+  "outputDirectory": "public",
+  "devCommand": null,
+  "installCommand": null,
+  "env": {
+    "MODEL_NAME": "deepseek-chat"
+  }
+}

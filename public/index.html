@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AI文案工具">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>AI智能文案工作台</title>
+<style>
+:root {
+  --bg: #f5f5f7;
+  --card: #fff;
+  --text: #1a1a2e;
+  --sub: #888;
+  --accent: #4f46e5;
+  --accent2: #7c3aed;
+  --border: #e5e5ea;
+  --input: #f0f0f5;
+  --danger: #ef4444;
+}
+.dark {
+  --bg: #0f0f23;
+  --card: #1a1a3e;
+  --text: #e0e0ff;
+  --sub: #999;
+  --accent: #667eea;
+  --accent2: #764ba2;
+  --border: #2a2a4a;
+  --input: #1e1e40;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  background: var(--bg); color: var(--text); min-height: 100vh;
+}
+/* 顶部导航 */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 10;
+}
+.topbar h1 { font-size: 18px; font-weight: 700; }
+.topbar-actions { display: flex; gap: 8px; }
+.icon-btn {
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border);
+  background: var(--card); color: var(--text); font-size: 16px;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+/* 功能标签 */
+.tabs {
+  display: flex; gap: 6px; padding: 12px 16px; overflow-x: auto;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex-shrink: 0; padding: 8px 16px; border-radius: 20px;
+  background: var(--card); border: 1px solid var(--border);
+  font-size: 13px; cursor: pointer; white-space: nowrap;
+  color: var(--sub); transition: .2s;
+}
+.tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+/* 主内容区 */
+.main { padding: 0 16px 100px; max-width: 600px; margin: 0 auto; }
+.card {
+  background: var(--card); border-radius: 16px; padding: 20px;
+  margin-bottom: 16px; border: 1px solid var(--border);
+}
+.card h3 { font-size: 15px; margin-bottom: 12px; }
+.textarea {
+  width: 100%; min-height: 100px; border-radius: 12px; border: 1px solid var(--border);
+  padding: 12px; font-size: 15px; background: var(--input); color: var(--text);
+  resize: vertical; font-family: inherit;
+}
+.textarea::placeholder { color: var(--sub); }
+.row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.select {
+  flex: 1; min-width: 120px; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--input); color: var(--text);
+  font-size: 14px; cursor: pointer;
+}
+/* 按钮 */
+.btn {
+  padding: 12px 24px; border-radius: 12px; border: none;
+  font-size: 15px; font-weight: 600; cursor: pointer; transition: .2s;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff; width: 100%; justify-content: center; margin-top: 12px;
+}
+.btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+.btn-sm {
+  padding: 6px 14px; font-size: 12px; border-radius: 8px;
+  background: var(--input); color: var(--text); border: 1px solid var(--border);
+}
+/* 结果卡片 */
+.result { margin-top: 16px; display: none; }
+.result.show { display: block; }
+.result-content {
+  background: var(--input); border-radius: 12px; padding: 16px;
+  white-space: pre-wrap; line-height: 1.7; font-size: 15px;
+  max-height: 400px; overflow-y: auto;
+}
+.result-actions { display: flex; gap: 8px; margin-top: 12px; }
+/* loading */
+.loading {
+  display: none; text-align: center; padding: 20px; color: var(--sub);
+}
+.loading.show { display: block; }
+.spinner {
+  width: 24px; height: 24px; border: 3px solid var(--border);
+  border-top-color: var(--accent); border-radius: 50%;
+  animation: spin .8s linear infinite; margin: 0 auto 8px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+/* toast */
+.toast {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+  background: var(--text); color: var(--bg); padding: 12px 24px;
+  border-radius: 12px; font-size: 14px; z-index: 100; opacity: 0;
+  transition: opacity .3s;
+}
+.toast.show { opacity: 1; }
+.toast.error { background: var(--danger); color: #fff; }
+/* 工具箱 */
+.tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tool-item {
+  background: var(--input); border-radius: 12px; padding: 16px;
+  text-align: center; cursor: pointer; border: 1px solid var(--border);
+  transition: .2s;
+}
+.tool-item:hover { border-color: var(--accent); }
+.tool-icon { font-size: 32px; margin-bottom: 8px; }
+.tool-name { font-size: 13px; font-weight: 600; }
+/* PWA安装提示 */
+.install-banner {
+  display: none; position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--card); border-top: 1px solid var(--border);
+  padding: 16px; z-index: 20; text-align: center;
+}
+.install-banner.show { display: block; }
+/* 响应式 */
+@media (max-width: 480px) {
+  .topbar h1 { font-size: 16px; }
+  .tab { padding: 6px 12px; font-size: 12px; }
+}
+</style>
+</head>
+<body>
+<!-- 顶部栏 -->
+<div class="topbar">
+  <h1>AI文案工作台</h1>
+  <div class="topbar-actions">
+    <button class="icon-btn" id="themeBtn" title="切换主题">🌓</button>
+  </div>
+</div>
+
+<!-- 功能标签 -->
+<div class="tabs" id="tabBar">
+  <span class="tab active" data-panel="write">文案生成</span>
+  <span class="tab" data-panel="rewrite">改写润色</span>
+  <span class="tab" data-panel="translate">AI翻译</span>
+  <span class="tab" data-panel="tools">工具箱</span>
+</div>
+
+<!-- 主区域 -->
+<div class="main" id="mainPanel"></div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- 安装提示 -->
+<div class="install-banner" id="installBanner">
+  <p style="margin-bottom:8px">📱 添加到桌面，随时使用</p>
+  <button class="btn btn-primary" id="installBtn" style="width:auto;margin:0 auto">一键安装</button>
+</div>
+
+<script>
+// ===== 状态 =====
+let activePanel = 'write';
+let isDark = false;
+let loading = false;
+let deferredPrompt = null;
+
+// ===== DOM =====
+const mainPanel = document.getElementById('mainPanel');
+const toast = document.getElementById('toast');
+
+// ===== Toast =====
+function showToast(msg, error = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast ' + (error ? 'error' : '') + ' show';
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===== API 调用 =====
+async function callAI(systemPrompt, userMessage) {
+  try {
+    const resp = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ systemPrompt, userMessage }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || '请求失败');
+    return data.content;
+  } catch (e) {
+    throw new Error(e.message || '网络错误，请稍后重试');
+  }
+}
+
+// ===== 文案生成面板 =====
+function renderWritePanel() {
+  return `
+    <div class="card">
+      <h3>选择文案平台</h3>
+      <div class="row">
+        <select class="select" id="writePlatform">
+          <option value="小红书">小红书</option>
+          <option value="公众号">公众号</option>
+          <option value="抖音">抖音</option>
+          <option value="知乎">知乎</option>
+          <option value="微博">微博</option>
+          <option value="朋友圈">朋友圈</option>
+          <option value="产品文案">产品文案</option>
+          <option value="广告语">广告语</option>
+        </select>
+        <select class="select" id="writeStyle">
+          <option value="活泼">活泼风格</option>
+          <option value="专业">专业风格</option>
+          <option value="走心">走心风格</option>
+          <option value="幽默">幽默风格</option>
+        </select>
+      </div>
+    </div>
+    <div class="card">
+      <h3>输入主题或关键词</h3>
+      <textarea class="textarea" id="writeTopic" placeholder="例如：周末探店、AI工具推荐、护肤心得..."></textarea>
+      ${renderAIButton('write')}
+    </div>
+    ${renderResultArea('write')}
+  `;
+}
+
+// ===== 改写润色面板 =====
+function renderRewritePanel() {
+  return `
+    <div class="card">
+      <h3>选择改写模式</h3>
+      <div class="row">
+        <select class="select" id="rewriteMode">
+          <option value="润色">润色优化</option>
+          <option value="扩写">扩写内容</option>
+          <option value="缩写">缩写精简</option>
+          <option value="口语化">口语化</option>
+          <option value="正式化">正式化</option>
+          <option value="学术化">学术化</option>
+        </select>
+      </div>
+    </div>
+    <div class="card">
+      <h3>粘贴需要改写的内容</h3>
+      <textarea class="textarea" id="rewriteText" placeholder="粘贴需要改写的文本..."></textarea>
+      ${renderAIButton('rewrite')}
+    </div>
+    ${renderResultArea('rewrite')}
+  `;
+}
+
+// ===== AI翻译面板 =====
+function renderTranslatePanel() {
+  return `
+    <div class="card">
+      <h3>选择目标语言</h3>
+      <div class="row">
+        <select class="select" id="transFrom">
+          <option value="中文">中文</option>
+          <option value="英文">英文</option>
+          <option value="日文">日文</option>
+          <option value="韩文">韩文</option>
+        </select>
+        <span style="align-self:center;font-size:20px">→</span>
+        <select class="select" id="transTo">
+          <option value="英文">英文</option>
+          <option value="中文">中文</option>
+          <option value="日文">日文</option>
+          <option value="韩文">韩文</option>
+          <option value="法文">法文</option>
+          <option value="德文">德文</option>
+          <option value="俄文">俄文</option>
+          <option value="西班牙文">西班牙文</option>
+        </select>
+      </div>
+    </div>
+    <div class="card">
+      <h3>输入要翻译的内容</h3>
+      <textarea class="textarea" id="transText" placeholder="输入文本..."></textarea>
+      ${renderAIButton('translate')}
+    </div>
+    ${renderResultArea('translate')}
+  `;
+}
+
+// ===== 工具箱面板 =====
+function renderToolsPanel() {
+  return `
+    <div class="card">
+      <h3>实用工具箱（免费，无需联网）</h3>
+      <div class="tool-grid">
+        <div class="tool-item" onclick="showQRTool()">
+          <div class="tool-icon">📱</div>
+          <div class="tool-name">二维码生成</div>
+        </div>
+        <div class="tool-item" onclick="showCompressTool()">
+          <div class="tool-icon">🖼️</div>
+          <div class="tool-name">图片压缩</div>
+        </div>
+        <div class="tool-item" onclick="showDiffTool()">
+          <div class="tool-icon">📝</div>
+          <div class="tool-name">文本对比</div>
+        </div>
+        <div class="tool-item" onclick="showCountTool()">
+          <div class="tool-icon">🔢</div>
+          <div class="tool-name">字数统计</div>
+        </div>
+      </div>
+    </div>
+    <div id="toolResult"></div>
+  `;
+}
+
+function renderAIButton(panel) {
+  return `
+    <button class="btn btn-primary" id="${panel}Btn" onclick="handleGenerate('${panel}')">
+      ✨ AI生成
+    </button>
+    <div class="loading" id="${panel}Loading">
+      <div class="spinner"></div>
+      <span>AI 正在创作中...</span>
+    </div>
+  `;
+}
+
+function renderResultArea(panel) {
+  return `
+    <div class="card result" id="${panel}Result">
+      <h3>生成结果</h3>
+      <div class="result-content" id="${panel}Content"></div>
+      <div class="result-actions">
+        <button class="btn-sm" onclick="copyResult('${panel}')">复制</button>
+        <button class="btn-sm" onclick="retryGenerate('${panel}')">重新生成</button>
+      </div>
+    </div>
+  `;
+}
+
+// ===== 生成逻辑 =====
+async function handleGenerate(panel) {
+  if (loading) return;
+
+  let systemPrompt = '', userMessage = '';
+
+  if (panel === 'write') {
+    const platform = document.getElementById('writePlatform').value;
+    const style = document.getElementById('writeStyle').value;
+    const topic = document.getElementById('writeTopic').value.trim();
+    if (!topic) { showToast('请输入主题或关键词', true); return; }
+    systemPrompt = `你是一个专业的${platform}文案写手，擅长${style}风格。直接输出文案，不要打招呼。`;
+    userMessage = `为${platform}写一篇关于「${topic}」的文案，风格：${style}`;
+  } else if (panel === 'rewrite') {
+    const mode = document.getElementById('rewriteMode').value;
+    const text = document.getElementById('rewriteText').value.trim();
+    if (!text) { showToast('请输入需要改写的内容', true); return; }
+    systemPrompt = `你是一个专业文案编辑，擅长${mode}。直接输出结果，不要解释。`;
+    userMessage = `请对以下文本进行${mode}：\n\n${text}`;
+  } else if (panel === 'translate') {
+    const from = document.getElementById('transFrom').value;
+    const to = document.getElementById('transTo').value;
+    const text = document.getElementById('transText').value.trim();
+    if (!text) { showToast('请输入翻译内容', true); return; }
+    systemPrompt = `你是一个专业翻译。将${from}翻译为${to}。只输出翻译结果。`;
+    userMessage = text;
+  }
+
+  loading = true;
+  document.getElementById(panel + 'Btn').disabled = true;
+  document.getElementById(panel + 'Loading').classList.add('show');
+
+  try {
+    const result = await callAI(systemPrompt, userMessage);
+    document.getElementById(panel + 'Content').textContent = result;
+    document.getElementById(panel + 'Result').classList.add('show');
+  } catch (e) {
+    showToast(e.message, true);
+  } finally {
+    loading = false;
+    document.getElementById(panel + 'Btn').disabled = false;
+    document.getElementById(panel + 'Loading').classList.remove('show');
+  }
+}
+
+function copyResult(panel) {
+  const text = document.getElementById(panel + 'Content').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('已复制到剪贴板');
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    showToast('已复制到剪贴板');
+  });
+}
+
+function retryGenerate(panel) { handleGenerate(panel); }
+
+// ===== 工具箱函数 =====
+function showQRTool() {
+  const div = document.getElementById('toolResult');
+  div.innerHTML = `
+    <div class="card">
+      <h3>二维码生成</h3>
+      <input class="textarea" id="qrInput" placeholder="输入网址或文本" style="min-height:40px">
+      <button class="btn btn-primary" onclick="generateQR()">生成二维码</button>
+      <div id="qrOutput" style="text-align:center;margin-top:12px"></div>
+    </div>`;
+}
+
+function generateQR() {
+  const text = document.getElementById('qrInput').value.trim();
+  if (!text) { showToast('请输入内容', true); return; }
+  const url = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(text)}`;
+  document.getElementById('qrOutput').innerHTML = `<img src="${url}" alt="QR" style="max-width:200px">`;
+}
+
+function showCompressTool() {
+  const div = document.getElementById('toolResult');
+  div.innerHTML = `
+    <div class="card">
+      <h3>图片压缩</h3>
+      <input type="file" id="compressInput" accept="image/*" style="margin-bottom:12px">
+      <div id="compressOutput"></div>
+    </div>`;
+  document.getElementById('compressInput').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width; canvas.height = img.height;
+        canvas.getContext('2d').drawImage(img, 0, 0);
+        canvas.toBlob(blob => {
+          const rate = ((1 - blob.size / file.size) * 100).toFixed(1);
+          const url = URL.createObjectURL(blob);
+          document.getElementById('compressOutput').innerHTML = `
+            <p>原始: ${(file.size/1024).toFixed(1)}KB → 压缩后: ${(blob.size/1024).toFixed(1)}KB (${rate}%)</p>
+            <a href="${url}" download="compressed.jpg" class="btn btn-primary" style="width:auto">下载压缩后的图片</a>`;
+        }, 'image/jpeg', 0.7);
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function showDiffTool() {
+  const div = document.getElementById('toolResult');
+  div.innerHTML = `
+    <div class="card">
+      <h3>文本差异对比</h3>
+      <textarea class="textarea" id="diffText1" placeholder="原文" style="min-height:80px"></textarea>
+      <textarea class="textarea" id="diffText2" placeholder="修改后" style="min-height:80px;margin-top:8px"></textarea>
+      <button class="btn btn-primary" onclick="compareText()">对比</button>
+      <div id="diffResult" style="margin-top:12px;line-height:1.8"></div>
+    </div>`;
+}
+
+function compareText() {
+  const t1 = document.getElementById('diffText1').value;
+  const t2 = document.getElementById('diffText2').value;
+  if (!t1 && !t2) { showToast('请输入文本', true); return; }
+  const lines1 = t1.split('\n'), lines2 = t2.split('\n');
+  let html = '';
+  const max = Math.max(lines1.length, lines2.length);
+  for (let i = 0; i < max; i++) {
+    if (lines1[i] !== lines2[i]) {
+      if (lines1[i]) html += `<span style="background:#fecaca;display:block">- ${esc(lines1[i])}</span>`;
+      if (lines2[i]) html += `<span style="background:#bbf7d0;display:block">+ ${esc(lines2[i])}</span>`;
+    } else {
+      html += `<span style="display:block">${esc(lines1[i])}</span>`;
+    }
+  }
+  document.getElementById('diffResult').innerHTML = html || '内容一致';
+}
+function esc(s) { return s.replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function showCountTool() {
+  const div = document.getElementById('toolResult');
+  div.innerHTML = `
+    <div class="card">
+      <h3>字数统计</h3>
+      <textarea class="textarea" id="countInput" placeholder="输入或粘贴文本..." style="min-height:120px" oninput="updateCount()"></textarea>
+      <div id="countResult" style="margin-top:8px;font-size:14px;color:var(--sub)">
+        字符: 0 | 汉字: 0 | 英文单词: 0 | 段落: 0
+      </div>
+    </div>`;
+}
+function updateCount() {
+  const text = document.getElementById('countInput').value;
+  const chars = text.length;
+  const hanzi = (text.match(/[一-鿿]/g) || []).length;
+  const words = (text.match(/[a-zA-Z]+/g) || []).length;
+  const paras = text.split('\n').filter(l => l.trim()).length;
+  document.getElementById('countResult').textContent = `字符: ${chars} | 汉字: ${hanzi} | 英文单词: ${words} | 段落: ${paras}`;
+}
+
+// ===== 主题切换 =====
+document.getElementById('themeBtn').addEventListener('click', () => {
+  document.body.classList.toggle('dark');
+  isDark = !isDark;
+  localStorage.setItem('theme', isDark ? 'dark' : 'light');
+  document.getElementById('themeBtn').textContent = isDark ? '☀️' : '🌓';
+});
+
+// ===== Tab 切换 =====
+document.getElementById('tabBar').addEventListener('click', e => {
+  if (!e.target.classList.contains('tab')) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  e.target.classList.add('active');
+  activePanel = e.target.dataset.panel;
+  renderPanel();
+});
+
+// ===== 面板渲染 =====
+function renderPanel() {
+  switch (activePanel) {
+    case 'write': mainPanel.innerHTML = renderWritePanel(); break;
+    case 'rewrite': mainPanel.innerHTML = renderRewritePanel(); break;
+    case 'translate': mainPanel.innerHTML = renderTranslatePanel(); break;
+    case 'tools': mainPanel.innerHTML = renderToolsPanel(); break;
+  }
+}
+
+// ===== PWA 安装 =====
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').classList.add('show');
+});
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const result = await deferredPrompt.userChoice;
+  if (result.outcome === 'accepted') {
+    document.getElementById('installBanner').classList.remove('show');
+    showToast('安装成功！可在桌面找到应用');
+  }
+  deferredPrompt = null;
+});
+
+// ===== 初始加载 =====
+if (localStorage.getItem('theme') === 'dark') {
+  document.body.classList.add('dark');
+  isDark = true;
+  document.getElementById('themeBtn').textContent = '☀️';
+}
+renderPanel();
+
+// ===== Service Worker =====
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
